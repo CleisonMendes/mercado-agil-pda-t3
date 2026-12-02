@@ -8,7 +8,8 @@
     "start": "node index.js",
     "web": "node --env-file=.env src/web/servidor.js",
     "ia:teste": "node ia-teste.js",
-    "test": "node --test"
+    "test": "node --test",
+    "db:start": "pglite-server --db=./pgdata --port=5544"
   },
   "engines": {
     "node": ">=20"
