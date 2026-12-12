@@ -1,0 +1,16 @@
+import 'dotenv/config';
+import path from 'path';
+
+// O sequelize-cli carrega este arquivo com require(): usar exports nomeados
+// (um `export default` apareceria para o CLI como os argumentos "default" e "__esModule").
+const config = path.resolve('config', 'database.cjs');
+const migrationsPath = path.resolve('migrations');
+const seedersPath = path.resolve('seeders');
+const modelsPath = path.resolve('src', 'models');
+
+export {
+  config,
+  migrationsPath as 'migrations-path',
+  seedersPath as 'seeders-path',
+  modelsPath as 'models-path',
+};
