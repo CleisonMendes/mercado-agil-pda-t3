@@ -66,3 +66,54 @@ export async function obterRelatorioRepasse({ papel, usuarioId, vendedorId } = {
 export async function obterTopProdutos() {
   return sequelize.query(SQL_TOP_PRODUTOS, { type: QueryTypes.SELECT });
 }
+
+
+export const SQL_FATURAMENTO = `
+  SELECT
+    COALESCE(SUM(pe.total), 0)::numeric(10,2) AS faturamento_total,
+    COUNT(pe.id)::int AS quantidade_pedidos,
+    COALESCE(ROUND(AVG(pe.total), 2), 0)::numeric(10,2) AS ticket_medio
+  FROM pedidos pe
+  WHERE pe.status = 'confirmado'
+`;
+
+export const SQL_FATURAMENTO_POR_CATEGORIA = `
+  SELECT
+    c.id AS categoria_id,
+    c.nome AS categoria,
+    COALESCE(SUM(i.quantidade * i.preco_unitario), 0)::numeric(10,2) AS valor_itens
+  FROM categorias c
+  LEFT JOIN produtos p ON p.categoria_id = c.id
+  LEFT JOIN itens_pedido i ON i.produto_id = p.id
+  LEFT JOIN pedidos pe ON pe.id = i.pedido_id AND pe.status = 'confirmado'
+  GROUP BY c.id, c.nome
+  ORDER BY c.id ASC
+`;
+
+// Apenas admin pode ver o faturamento geral da plataforma
+export async function obterFaturamento({ papel } = {}) {
+  if (papel !== 'admin') {
+    throw new ErroPermissao('Apenas administradores podem ver o relatório de faturamento.');
+  }
+
+  const [linha] = await sequelize.query(SQL_FATURAMENTO, { type: QueryTypes.SELECT });
+  return {
+    faturamento_total: Number(linha.faturamento_total),
+    quantidade_pedidos: linha.quantidade_pedidos,
+    ticket_medio: Number(linha.ticket_medio),
+  };
+}
+
+// Apenas admin pode ver o faturamento agregado por categoria (antes de descontos)
+export async function obterFaturamentoPorCategoria({ papel } = {}) {
+  if (papel !== 'admin') {
+    throw new ErroPermissao('Apenas administradores podem ver o relatório por categoria.');
+  }
+
+  const linhas = await sequelize.query(SQL_FATURAMENTO_POR_CATEGORIA, { type: QueryTypes.SELECT });
+  return linhas.map((row) => ({
+    categoria_id: row.categoria_id,
+    categoria: row.categoria,
+    valor_itens: Number(row.valor_itens),
+  }));
+}
