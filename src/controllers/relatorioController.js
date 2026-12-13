@@ -1,4 +1,10 @@
-import { ErroPermissao, obterRelatorioRepasse, obterTopProdutos } from '../services/relatorioService.js';
+import {
+  ErroPermissao,
+  obterFaturamento,
+  obterFaturamentoPorCategoria,
+  obterRelatorioRepasse,
+  obterTopProdutos,
+} from '../services/relatorioService.js';
 
 // Traduz HTTP <-> serviço. Compatível com Express (req.query, res.status().json()).
 // req.usuario ({ id, papel }) deve ser preenchido pelo middleware de autenticação (ainda não existe no projeto).
@@ -31,6 +37,30 @@ export async function repasse(req, res) {
 export async function topProdutos(req, res) {
   try {
     const dados = await obterTopProdutos();
+    return res.status(200).json({ ok: true, dados });
+  } catch (erro) {
+    return responderErro(res, erro);
+  }
+}
+
+export async function faturamento(req, res) {
+  try {
+    const { papel } = req.usuario ?? {};
+    if (!papel) return res.status(401).json({ ok: false, erros: ['Autenticação necessária.'] });
+
+    const dados = await obterFaturamento({ papel });
+    return res.status(200).json({ ok: true, dados });
+  } catch (erro) {
+    return responderErro(res, erro);
+  }
+}
+
+export async function porCategoria(req, res) {
+  try {
+    const { papel } = req.usuario ?? {};
+    if (!papel) return res.status(401).json({ ok: false, erros: ['Autenticação necessária.'] });
+
+    const dados = await obterFaturamentoPorCategoria({ papel });
     return res.status(200).json({ ok: true, dados });
   } catch (erro) {
     return responderErro(res, erro);
