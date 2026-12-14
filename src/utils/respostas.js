@@ -1,12 +1,14 @@
 // Formato de resposta do serviço: { ok: true, dados } ou { ok: false, erros: [...] }.
 
 // Erro de regra de negócio: carrega uma ou mais mensagens para o usuário.
+// `status` é o código HTTP sugerido para a API (409 = regra violada, 404 = não encontrado).
 export class ErroNegocio extends Error {
-  constructor(erros) {
+  constructor(erros, status = 409) {
     const lista = Array.isArray(erros) ? erros : [erros];
     super(lista.join('; '));
     this.name = 'ErroNegocio';
     this.erros = lista;
+    this.status = status;
   }
 }
 
