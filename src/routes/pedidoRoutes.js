@@ -1,8 +1,19 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { aplicarCupomAoPedido } from '../services/pedidoService.js';
+import { buscar, criar, listar } from '../controllers/pedidoController.js';
+import { autenticar, exigirPapel } from '../middlewares/authMiddleware.js';
+import { idParamSchema, validarSchema } from '../middlewares/validarMiddleware.js';
+import { pedidoSchema } from '../schemas/pedidoSchema.js';
 
 const router = Router();
+
+// Todas as rotas de pedido exigem login.
+router.use(autenticar);
+
+router.post('/', exigirPapel('cliente'), validarSchema(pedidoSchema), criar);
+router.get('/', listar);
+router.get('/:id', validarSchema(idParamSchema, 'params'), buscar);
 
 // Schema de validação Zod para o cupom
 const cupomSchema = z.object({
