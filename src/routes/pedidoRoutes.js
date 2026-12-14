@@ -1,6 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { aplicarCupomAoPedido } from '../services/pedidoService.js';
+import { cancelar, confirmar } from '../controllers/pedidoController.js';
+import { autenticar, exigirPapel } from '../middlewares/authMiddleware.js';
+import { idParamSchema, validarSchema } from '../middlewares/validarMiddleware.js';
 
 const router = Router();
 
@@ -47,5 +50,41 @@ router.post('/:id/cupons', async (req, res) => {
     return res.status(status).json({ erros: [error.message] });
   }
 });
+
+/**
+ * @openapi
+ * /pedidos/{id}/confirmar:
+ *   post:
+ *     tags: [Pedidos]
+ *     summary: Confirma o pedido (estoque tudo ou nada)
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - { in: path, name: id, required: true, schema: { type: integer } }
+ *     responses:
+ *       200: { description: Pedido confirmado, estoque baixado }
+ *       401: { description: Sem login }
+ *       403: { description: Pedido de outro cliente }
+ *       404: { description: Pedido não encontrado }
+ *       409: { description: Pedido vazio, já confirmado/cancelado, cupom vencido ou estoque insuficiente }
+ */
+router.post('/:id/confirmar', autenticar, exigirPapel('cliente'), validarSchema(idParamSchema, 'params'), confirmar);
+
+/**
+ * @openapi
+ * /pedidos/{id}/cancelar:
+ *   post:
+ *     tags: [Pedidos]
+ *     summary: Cancela o pedido (devolve o estoque se estava confirmado)
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - { in: path, name: id, required: true, schema: { type: integer } }
+ *     responses:
+ *       200: { description: Pedido cancelado }
+ *       401: { description: Sem login }
+ *       403: { description: Pedido de outro cliente }
+ *       404: { description: Pedido não encontrado }
+ *       409: { description: Pedido já cancelado }
+ */
+router.post('/:id/cancelar', autenticar, exigirPapel('cliente'), validarSchema(idParamSchema, 'params'), cancelar);
 
 export default router;
