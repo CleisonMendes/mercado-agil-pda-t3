@@ -1,11 +1,19 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { aplicarCupomAoPedido } from '../services/pedidoService.js';
-import { cancelar, confirmar } from '../controllers/pedidoController.js';
+import { buscar, cancelar, confirmar, criar, listar } from '../controllers/pedidoController.js';
 import { autenticar, exigirPapel } from '../middlewares/authMiddleware.js';
 import { idParamSchema, validarSchema } from '../middlewares/validarMiddleware.js';
+import { pedidoSchema } from '../schemas/pedidoSchema.js';
 
 const router = Router();
+
+// Todas as rotas de pedido exigem login.
+router.use(autenticar);
+
+router.post('/', exigirPapel('cliente'), validarSchema(pedidoSchema), criar);
+router.get('/', listar);
+router.get('/:id', validarSchema(idParamSchema, 'params'), buscar);
 
 // Schema de validação Zod para o cupom
 const cupomSchema = z.object({
@@ -67,7 +75,7 @@ router.post('/:id/cupons', async (req, res) => {
  *       404: { description: Pedido não encontrado }
  *       409: { description: Pedido vazio, já confirmado/cancelado, cupom vencido ou estoque insuficiente }
  */
-router.post('/:id/confirmar', autenticar, exigirPapel('cliente'), validarSchema(idParamSchema, 'params'), confirmar);
+router.post('/:id/confirmar', exigirPapel('cliente'), validarSchema(idParamSchema, 'params'), confirmar);
 
 /**
  * @openapi
@@ -85,6 +93,6 @@ router.post('/:id/confirmar', autenticar, exigirPapel('cliente'), validarSchema(
  *       404: { description: Pedido não encontrado }
  *       409: { description: Pedido já cancelado }
  */
-router.post('/:id/cancelar', autenticar, exigirPapel('cliente'), validarSchema(idParamSchema, 'params'), cancelar);
+router.post('/:id/cancelar', exigirPapel('cliente'), validarSchema(idParamSchema, 'params'), cancelar);
 
 export default router;
